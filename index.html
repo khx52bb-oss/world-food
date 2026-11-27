@@ -1,0 +1,421 @@
+<meta charset="utf-8">
+<title>世界の一皿図鑑</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: 食べ歩き好きの図鑑。楽しく、でも情報は正確に
+   IDEA 旅先で広げる食の世界地図。都市のピンが屋台の札：赤＝世界の定番、緑＝地元の定番
+   PICTURE 冒頭の大きな世界地図。都市を押すと右の札に料理が並ぶ
+   COLOUR サフランの黄色の帯、紙色の陸地と淡い海、唐辛子の赤、ハーブの緑
+   TYPE M PLUS Rounded 1c 800 + Noto Sans JP
+   LAYOUT PC: 地図8：都市の札4 / スマホ: 地図→都市の札 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15120e);--ink:light-dark(#1d1a16,#f3ede4);--sub:light-dark(#5e574d,#b9b0a3);--line:light-dark(#e6e0d6,#3a342c);--card:light-dark(#fff,#1f1b16);--saf:light-dark(#f4b41a,#b57f0a);--safInk:light-dark(#1d1a16,#fff6e0);--red:light-dark(#d32f2f,#ff6b5e);--grn:light-dark(#2e7d4f,#5fcf8d);--tint:light-dark(#fbf6ec,#221d17);--sea:light-dark(#d6eaf1,#132630);--land:light-dark(#fbf6ec,#2e2820);--border:light-dark(#cfc3ae,#4a4136)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"M PLUS Rounded 1c","Noto Sans JP",sans-serif;font-weight:800;line-height:1.2;letter-spacing:-.01em;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--saf);color:var(--safInk);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2rem)}
+.hero .wrap{display:flex;justify-content:space-between;align-items:end;gap:20px 40px;flex-wrap:wrap}
+.hero h1{font-size:clamp(34px,5vw,52px)}
+.hero p{margin:10px 0 0;max-width:34em}
+.stats{display:grid;grid-template-columns:repeat(4,auto);gap:8px}
+.stat{background:var(--bg);color:var(--ink);border-radius:14px;padding:8px 16px}
+.stat b{font:800 26px/1.1 "M PLUS Rounded 1c",sans-serif;display:block}
+.stat span{font-size:13px;color:var(--sub);white-space:nowrap}
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+nav.tabs .wrap{display:flex;gap:4px}
+nav.tabs a{padding:13px 14px;font-weight:700;color:var(--sub);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap}
+nav.tabs a[aria-current]{color:var(--ink);border-color:var(--saf)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>.lbl{font-size:13px;color:var(--sub);width:4.5em}
+.chip{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer;min-height:38px}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.t-famous{background:var(--red)}.t-local{background:var(--grn)}
+.meta{font-size:13px;color:var(--sub)}
+/* map */
+.explore{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:20px;align-items:start}
+.mapbox{position:relative;border-radius:18px;overflow:hidden;background:var(--sea);border:1px solid var(--line);aspect-ratio:2/1.08;min-height:300px;touch-action:none;user-select:none;-webkit-user-select:none}
+.mapbox svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
+.mapbox svg.drag{cursor:grabbing}
+.land{fill:var(--land);stroke:none}
+.borders{fill:none;stroke:var(--border);stroke-width:.6;vector-effect:non-scaling-stroke}
+.pin{cursor:pointer}
+.pin .dot{stroke:var(--card);stroke-width:2}
+.pin.famous .dot{fill:var(--red)}.pin.local .dot{fill:var(--grn)}
+.pin.dim{opacity:.22}
+.pin.sel .dot{stroke:var(--ink);stroke-width:3}
+.pin text{font:700 12px "Noto Sans JP",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.pin .hit{fill:transparent}
+.pin:focus{outline:none}
+.pin:focus-visible .dot{stroke:var(--saf);stroke-width:4}
+.ctrl{position:absolute;right:10px;top:10px;display:grid;gap:6px}
+.ctrl button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 18px/1 sans-serif;cursor:pointer}
+.ctrl button:hover{border-color:var(--ink)}
+.maplegend{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--card) 90%,transparent);border-radius:10px;padding:6px 10px;font-size:12px;display:flex;gap:12px;flex-wrap:wrap}
+.maplegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.maptools{display:grid;gap:8px;margin-bottom:12px}
+.hint{font-size:13px;color:var(--sub);margin:8px 0 0}
+.city{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:12px;position:sticky;top:64px}
+.city h2{font-size:30px}
+.city .acts{display:flex;gap:8px;flex-wrap:wrap}
+.mini{all:unset;cursor:pointer;display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start;padding:8px;border-radius:12px;border:1px solid var(--line)}
+.mini:hover,.mini:focus-visible{border-color:var(--ink)}
+.mini .ph{aspect-ratio:1;border-radius:9px}
+.mini b{display:block;font-size:16px;line-height:1.35;margin:2px 0}
+.mini p{margin:0;font-size:13px;line-height:1.55;color:var(--sub)}
+.ph{position:relative;overflow:hidden;background:var(--tint) repeating-linear-gradient(45deg,transparent 0 10px,color-mix(in srgb,var(--saf) 14%,transparent) 10px 20px)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .noimg{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:var(--sub);text-align:center;padding:6px}
+/* zukan */
+.filters{display:grid;gap:8px;margin:0 0 18px}
+.search{font:inherit;font-size:16px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:min(320px,100%)}
+.count{font-size:14px;color:var(--sub);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.card{all:unset;cursor:pointer;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:transform .15s}
+.card:hover,.card:focus-visible{transform:translateY(-3px);border-color:var(--ink)}
+.card:focus-visible,.mini:focus-visible{outline:3px solid var(--saf)}
+.card .ph{aspect-ratio:4/3}
+.card .ph .tag{position:absolute;left:8px;bottom:8px}
+.card .bd{padding:12px 14px 16px;display:grid;gap:4px}
+.card h3{font-size:19px}
+.card p{margin:4px 0 0;font-size:14px;line-height:1.6}
+.sec-h{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sec-h h2{font-size:clamp(26px,3.2vw,34px)}
+/* dialog */
+dialog{border:0;padding:0;border-radius:20px;width:min(760px,calc(100vw - 24px));max-height:calc(100svh - 24px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(20,16,10,.6)}
+.dl-img{aspect-ratio:16/9}
+.dl-img .tag{position:absolute;left:12px;bottom:12px}
+.close{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:22px;cursor:pointer;z-index:2}
+.dl-bd{padding:20px clamp(16px,4vw,32px) 28px;display:grid;gap:16px}
+.dl-bd h2{font-size:clamp(28px,4vw,38px)}
+.dl-bd h4{margin:0 0 6px;font-size:15px}
+.route{display:flex;flex-wrap:wrap;row-gap:18px}
+.stop{flex:1 1 140px;position:relative;padding:12px 12px 0 0;border-top:4px solid var(--red)}
+.stop::before{content:"";position:absolute;top:-10px;left:0;width:16px;height:16px;border-radius:50%;background:var(--card);border:4px solid var(--red)}
+.stop b{display:block;font-size:15px;margin-top:4px}
+.stop small{font-size:13px;color:var(--sub);display:block;line-height:1.5}
+.how{background:var(--tint);border-left:4px solid var(--grn);border-radius:0 12px 12px 0;padding:12px 16px}
+.trivia{background:var(--tint);border-radius:12px;padding:12px 16px}
+.credit{font-size:13px;color:var(--sub);overflow-wrap:anywhere;margin:0}
+.credit a{color:inherit}
+.btn{font:inherit;font-weight:700;padding:10px 20px;min-height:44px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn.alt{background:var(--saf);color:#1d1a16}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+/* quiz */
+.quiz{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:clamp(18px,3vw,36px);align-items:start}
+.qbox{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.qimg{aspect-ratio:16/9}
+.qsplit{display:grid;grid-template-columns:minmax(0,1fr)}
+.qbd{padding:18px clamp(16px,3vw,28px) 24px;display:grid;gap:14px}
+.qtop{display:flex;justify-content:space-between;font-size:14px;color:var(--sub);gap:10px;flex-wrap:wrap}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--saf);transition:width .3s}
+.qq{font:800 clamp(20px,2.4vw,25px)/1.35 "M PLUS Rounded 1c",sans-serif}
+.qdish{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center}
+.qdish .ph{aspect-ratio:1;border-radius:12px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{font:inherit;font-weight:700;text-align:left;padding:13px 16px;min-height:54px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt.ok{border-color:var(--grn);background:color-mix(in srgb,var(--grn) 15%,var(--bg))}
+.opt.ng{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--bg))}
+.opt:disabled{cursor:default}
+.qmap{aspect-ratio:2/1.15;border-radius:14px}
+.exp{border-radius:12px;padding:12px 16px;background:var(--tint)}
+.exp b.ok{color:var(--grn)}.exp b.ng{color:var(--red)}
+.modes{display:grid;gap:8px}
+.mode{all:unset;cursor:pointer;display:grid;gap:2px;padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card)}
+.mode:hover,.mode:focus-visible{border-color:var(--ink)}
+.mode[aria-pressed=true]{border-color:var(--saf);background:color-mix(in srgb,var(--saf) 14%,var(--card))}
+.mode b{font-size:16px}.mode span{font-size:13px;color:var(--sub)}
+.side{display:grid;gap:14px}
+.best{font-size:14px;color:var(--sub);margin:0}
+.result .big{font:800 clamp(56px,9vw,84px)/1 "M PLUS Rounded 1c",sans-serif}
+.pin.ans .dot{fill:var(--saf);stroke:var(--ink);stroke-width:3}
+.qline{stroke:var(--ink);stroke-width:2;stroke-dasharray:5 4;fill:none}
+footer{border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+footer ul{columns:2 320px;padding-left:18px}
+footer li{overflow-wrap:anywhere;break-inside:avoid}
+.status{padding:40px 0;color:var(--sub)}
+@media(max-width:900px){.explore,.quiz{grid-template-columns:minmax(0,1fr)}.city{position:static}}
+@media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(4,minmax(0,1fr));width:100%}.stat{padding:8px 10px}.stat b{font-size:22px}.mapbox{aspect-ratio:auto;height:340px}.qmap{aspect-ratio:auto;height:300px}.row>.lbl{width:100%}.mini{grid-template-columns:80px minmax(0,1fr)}.qdish{grid-template-columns:88px minmax(0,1fr)}}
+@media(max-width:600px){.maptools .row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.maptools .row::-webkit-scrollbar{display:none}.maptools .row>.lbl{display:none}.maptools .chip{flex:none}}
+@media(prefers-reduced-motion:reduce){.card,.bar i{transition:none}}
+</style>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>世界の一皿図鑑</h1>
+      <p>世界中に広がった人気料理と、海外ではまだ知られていない地元の定番料理。世界地図から都市を選んで、その街の味を見てみましょう。</p>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="ページ切り替え"><div class="wrap">
+  <a href="#map" id="tab-map">地図で探す</a>
+  <a href="#zukan" id="tab-zukan">料理図鑑</a>
+  <a href="#quiz" id="tab-quiz">クイズ</a>
+</div></nav>
+
+<main>
+  <p class="band status" id="status">読み込み中…</p>
+
+  <section class="band" id="view-map" hidden>
+    <div class="wrap explore">
+      <div>
+        <div class="maptools">
+          <div class="row" id="m-region"><span class="lbl">地域</span></div>
+          <div class="row" id="m-kind"><span class="lbl">表示</span></div>
+        </div>
+        <div class="mapbox" id="mainmap"></div>
+        <p class="hint">ドラッグで移動、ホイールやピンチ、＋−ボタンで拡大縮小できます。拡大すると都市名が表示されます。</p>
+      </div>
+      <aside class="city" id="city" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <section class="band" id="view-zukan" hidden>
+    <div class="wrap">
+      <div class="sec-h"><h2>料理図鑑</h2><input class="search" id="q" type="search" placeholder="料理名・都市・国で探す" aria-label="料理を検索"></div>
+      <div class="filters">
+        <div class="row" id="f-kind"><span class="lbl">区分</span></div>
+        <div class="row" id="f-region"><span class="lbl">地域</span></div>
+        <div class="row" id="f-type"><span class="lbl">種類</span></div>
+      </div>
+      <p class="count" id="count"></p>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
+  <section class="band" id="view-quiz" hidden>
+    <div class="wrap quiz">
+      <div class="qbox" id="qbox"></div>
+      <aside class="side">
+        <h2 style="font-size:26px">クイズの種類</h2>
+        <div class="modes" id="modes"></div>
+        <p class="best" id="best"></p>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg"></dialog>
+
+<footer class="band"><div class="wrap">
+  <p>試作版です。料理の発祥には諸説あるものが多く、本サイトでは代表的な説を紹介しています。地図データ：Natural Earth（パブリックドメイン）。</p>
+  <details><summary>写真のクレジット（Wikimedia Commons）</summary><ul id="credits"></ul></details>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K={famous:'世界の定番',local:'地元の定番'};
+const NS='http://www.w3.org/2000/svg';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let R,T,CITIES,D,TF,MAP,CBY={},DBY={},byCity={};
+
+Promise.all([fetch('data.json').then(r=>r.json()),fetch('map.json').then(r=>r.json())]).then(([data,map])=>{
+  R=data.regions;T=data.types;CITIES=data.cities;D=data.dishes;TF=data.tf;MAP=map;
+  CITIES.forEach(c=>{CBY[c.id]=c;byCity[c.id]=[]});
+  D.forEach(d=>{DBY[d.id]=d;byCity[d.city].push(d)});
+  CITIES.forEach(c=>c.kind=byCity[c.id].some(d=>d.kind=='famous')?'famous':'local');
+  $('status').remove();init();
+}).catch(()=>{$('status').textContent='データを読み込めませんでした。ページをウェブサーバー経由で開いてください。'});
+
+const photo=(d,cls='')=>`<div class="ph ${cls}">${d.credit?`<img src="images/${d.id}.jpg" alt="${esc(d.name)}" loading="lazy" onerror="this.remove()">`:`<span class="noimg">${esc(d.name)}<br>写真準備中</span>`}`;
+
+/* ---------- world map component ---------- */
+function makeMap(box,opt){
+  const svg=document.createElementNS(NS,'svg');box.appendChild(svg);
+  svg.innerHTML=`<g class="world"><path class="land" d="${MAP.land}"/><path class="borders" d="${MAP.borders}"/></g><g class="over"></g><g class="pins"></g>`;
+  if(opt.controls!==false){box.insertAdjacentHTML('beforeend',`<div class="ctrl"><button data-z="in" aria-label="拡大">＋</button><button data-z="out" aria-label="縮小">−</button><button data-z="reset" aria-label="全体を表示" style="font-size:13px">全体</button></div><div class="maplegend"><span><i style="background:var(--red)"></i>世界の定番がある都市</span><span><i style="background:var(--grn)"></i>地元の定番の都市</span></div>`)}
+  const world=svg.querySelector('.world'),pinsG=svg.querySelector('.pins'),over=svg.querySelector('.over');
+  let cw=1,ch=1,s=1,tx=0,ty=0,s0=1,anim=0;
+  const st={sel:null,dim:()=>false,extra:{}};
+  pinsG.innerHTML=CITIES.map(c=>`<g class="pin ${c.kind}" data-id="${c.id}" tabindex="0" role="button" aria-label="${esc(c.name)}"><circle class="hit" r="15"/><circle class="dot" r="6"/><text x="9" y="4">${esc(c.name)}</text></g>`).join('');
+  const pins=[...pinsG.children];
+  function fit(){const r=box.getBoundingClientRect();cw=r.width;ch=r.height;svg.setAttribute('viewBox',`0 0 ${cw} ${ch}`);s0=Math.min(cw/MAP.w,ch/MAP.h);}
+  function clamp(){s=Math.max(s0*.95,Math.min(s0*14,s));const mw=MAP.w*s,mh=MAP.h*s;
+    tx=mw<cw?(cw-mw)/2:Math.min(0,Math.max(cw-mw,tx));ty=mh<ch?(ch-mh)/2:Math.min(0,Math.max(ch-mh,ty));}
+  function draw(){clamp();world.setAttribute('transform',`translate(${tx},${ty}) scale(${s})`);
+    const showAll=s>=s0*2.6;
+    pins.forEach(p=>{const c=CBY[p.dataset.id];p.setAttribute('transform',`translate(${(c.x*s+tx).toFixed(1)},${(c.y*s+ty).toFixed(1)})`);
+      const sel=st.sel==c.id,ex=st.extra[c.id];p.classList.toggle('sel',sel);p.classList.toggle('ans',ex=='ans');p.classList.toggle('dim',!sel&&!ex&&st.dim(c));
+      p.querySelector('.dot').setAttribute('r',sel||ex?8:6);p.querySelector('text').style.display=(showAll||sel||ex)?'':'none';});
+    over.querySelectorAll('[data-a]').forEach(l=>{const a=CBY[l.dataset.a],b=CBY[l.dataset.b];l.setAttribute('x1',a.x*s+tx);l.setAttribute('y1',a.y*s+ty);l.setAttribute('x2',b.x*s+tx);l.setAttribute('y2',b.y*s+ty)});}
+  function zoomAt(f,px,py){const ns=Math.max(s0*.95,Math.min(s0*14,s*f));tx=px-(px-tx)*ns/s;ty=py-(py-ty)*ns/s;s=ns;draw();}
+  function animTo(ns,ntx,nty){cancelAnimationFrame(anim);if(reduce){s=ns;tx=ntx;ty=nty;draw();return}
+    const a={s,tx,ty},t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/450),e=1-(1-k)**3;s=a.s+(ns-a.s)*e;tx=a.tx+(ntx-a.tx)*e;ty=a.ty+(nty-a.ty)*e;draw();if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step);}
+  function focus(ids){if(!ids||!ids.length){animTo(s0,(cw-MAP.w*s0)/2,(ch-MAP.h*s0)/2);return}
+    const cs=ids.map(i=>CBY[i]),x0=Math.min(...cs.map(c=>c.x)),x1=Math.max(...cs.map(c=>c.x)),y0=Math.min(...cs.map(c=>c.y)),y1=Math.max(...cs.map(c=>c.y));
+    const pad=60,ns=Math.max(s0,Math.min(s0*7,Math.min((cw-pad*2)/Math.max(x1-x0,30),(ch-pad*2)/Math.max(y1-y0,20))));
+    animTo(ns,cw/2-(x0+x1)/2*ns,ch/2-(y0+y1)/2*ns);}
+  function centerOn(id,minK=2.2){const c=CBY[id],ns=Math.max(s,s0*minK);animTo(ns,cw/2-c.x*ns,ch/2-c.y*ns);}
+  // pointer handling
+  const pts=new Map();let moved=0,last=null,pinchD=0;
+  svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;last={x:e.clientX,y:e.clientY};cancelAnimationFrame(anim);
+    if(pts.size==2){const [a,b]=[...pts.values()];pinchD=Math.hypot(a.x-b.x,a.y-b.y)}});
+  svg.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const r=svg.getBoundingClientRect();pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size==1){const dx=e.clientX-last.x,dy=e.clientY-last.y;moved+=Math.abs(dx)+Math.abs(dy);if(moved>4){svg.classList.add('drag');tx+=dx;ty+=dy;draw()}last={x:e.clientX,y:e.clientY}}
+    else if(pts.size==2){const [a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y);moved=99;if(pinchD)zoomAt(d/pinchD,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);pinchD=d}});
+  const up=e=>{pts.delete(e.pointerId);svg.classList.remove('drag');if(pts.size<2)pinchD=0;
+    if(e.type=='pointerup'&&moved<=4&&opt.onPick){const r=svg.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let best=null,bd=e.pointerType=='touch'?24:16;
+      CITIES.forEach(c=>{const d=Math.hypot(c.x*s+tx-px,c.y*s+ty-py);if(d<bd){bd=d;best=c.id}});if(best)opt.onPick(best)}
+    if(pts.size==1){last=[...pts.values()][0]}};
+  svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+  svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoomAt(e.deltaY<0?1.25:0.8,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+  pinsG.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.closest('.pin')){e.preventDefault();opt.onPick&&opt.onPick(e.target.closest('.pin').dataset.id)}});
+  box.querySelector('.ctrl')?.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.z=='reset')focus(null);else zoomAt(b.dataset.z=='in'?1.6:0.625,cw/2,ch/2)});
+  const ro=new ResizeObserver(()=>{const first=cw==1;fit();if(first){s=s0;tx=(cw-MAP.w*s)/2;ty=(ch-MAP.h*s)/2}draw()});ro.observe(box);
+  return{st,draw,focus,centerOn,line(a,b){over.innerHTML=a&&b?`<line class="qline" data-a="${a}" data-b="${b}"/>`:'';draw()}};
+}
+
+function init(){
+  const nF=D.filter(d=>d.kind=='famous').length;
+  $('stats').innerHTML=[[CITIES.length,'都市'],[D.length,'品'],[nF,'世界の定番'],[D.length-nF,'地元の定番']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  initMap();initZukan();initQuiz();
+  $('credits').innerHTML=D.filter(d=>d.credit).map(d=>`<li>${esc(d.name)}：${esc(d.credit.artist)} / ${esc(d.credit.license)} / <a href="${esc(d.credit.page)}" rel="noopener">出典</a></li>`).join('');
+  addEventListener('hashchange',route);route();
+}
+
+/* ---------- map view ---------- */
+let MM,mapKind='all',mapRegion='all';
+function initMap(){
+  MM=makeMap($('mainmap'),{onPick:showCity});
+  MM.st.dim=c=>(mapRegion!='all'&&c.region!=mapRegion)||(mapKind!='all'&&!byCity[c.id].some(d=>d.kind==mapKind));
+  $('m-region').insertAdjacentHTML('beforeend',Object.entries({all:'世界全体',...R}).map(([k,v])=>`<button class="chip" data-v="${k}" aria-pressed="${k=='all'}">${v}</button>`).join(''));
+  $('m-kind').insertAdjacentHTML('beforeend',Object.entries({all:'すべて',...K}).map(([k,v])=>`<button class="chip" data-v="${k}" aria-pressed="${k=='all'}">${v}</button>`).join(''));
+  $('m-region').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;mapRegion=b.dataset.v;press($('m-region'),b);
+    MM.focus(mapRegion=='all'?null:CITIES.filter(c=>c.region==mapRegion).map(c=>c.id));MM.draw()});
+  $('m-kind').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;mapKind=b.dataset.v;press($('m-kind'),b);MM.draw()});
+  showCity('tokyo',true);
+}
+const press=(row,b)=>row.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c==b));
+function showCity(id,quiet){
+  const c=CBY[id],ds=byCity[id];MM.st.sel=id;MM.draw();if(!quiet)MM.centerOn(id,1.6);
+  $('city').innerHTML=`<div><span class="meta">${esc(c.country)} ・ ${esc(R[c.region])}</span><h2>${esc(c.name)}</h2></div>
+  ${ds.map(d=>`<button class="mini" data-id="${d.id}">${photo(d)}</div><div><span class="tag t-${d.kind}">${K[d.kind]}</span><b>${esc(d.name)}</b><p>${esc(d.lead)}</p></div></button>`).join('')}
+  <div class="acts"><button class="btn ghost" id="rnd">ランダムに旅する</button></div>`;
+  $('city').querySelectorAll('.mini').forEach(b=>b.onclick=()=>openDish(b.dataset.id));
+  $('rnd').onclick=()=>{const o=CITIES.filter(x=>x.id!=id);showCity(o[Math.floor(Math.random()*o.length)].id)};
+}
+
+/* ---------- zukan ---------- */
+const fs_={kind:'all',region:'all',type:'all',q:''};
+function initZukan(){
+  const chips=(el,key,map)=>el.insertAdjacentHTML('beforeend',Object.entries({all:'すべて',...map}).map(([k,v])=>`<button class="chip" data-k="${key}" data-v="${k}" aria-pressed="${k=='all'}">${v}</button>`).join(''));
+  chips($('f-kind'),'kind',K);chips($('f-region'),'region',R);chips($('f-type'),'type',T);
+  document.querySelector('.filters').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;fs_[b.dataset.k]=b.dataset.v;press(b.parentElement,b);renderGrid()});
+  $('q').addEventListener('input',e=>{fs_.q=e.target.value.trim();renderGrid()});
+  $('grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openDish(c.dataset.id)});
+  renderGrid();
+}
+function renderGrid(){
+  const q=fs_.q.toLowerCase();
+  const L=D.filter(d=>{const c=CBY[d.city];return(fs_.kind=='all'||d.kind==fs_.kind)&&(fs_.region=='all'||c.region==fs_.region)&&(fs_.type=='all'||d.type==fs_.type)&&(!q||[d.name,d.local,c.name,c.country].join(' ').toLowerCase().includes(q))});
+  $('count').textContent=`${L.length}品`;
+  $('grid').innerHTML=L.length?L.map(d=>{const c=CBY[d.city];return`<button class="card" data-id="${d.id}">${photo(d)}<span class="tag t-${d.kind}">${K[d.kind]}</span></div><div class="bd"><h3>${esc(d.name)}</h3><span class="meta">${esc(c.name)}（${esc(c.country)}）・ ${esc(T[d.type])}</span><p>${esc(d.lead)}</p></div></button>`}).join(''):'<p>この条件に合う料理はまだありません。条件を変えてみてください。</p>';
+}
+
+/* ---------- dish dialog ---------- */
+const dlg=$('dlg');
+function openDish(id){
+  const d=DBY[id],c=CBY[d.city],others=byCity[d.city].filter(x=>x.id!=id);
+  const body=d.kind=='famous'
+   ?`<div><h4>世界に広がった道</h4><div class="route">${d.route.map(([p,t])=>`<div class="stop"><b>${esc(p)}</b><small>${esc(t)}</small></div>`).join('')}</div></div>`
+   :`<div class="how"><h4>地元ではこう食べる</h4>${esc(d.how)}</div>`;
+  dlg.innerHTML=`${photo(d,'dl-img')}<span class="tag t-${d.kind}">${K[d.kind]}</span></div><button class="close" aria-label="閉じる">×</button>
+  <div class="dl-bd"><div><span class="meta">${esc(d.local)} ・ ${esc(c.name)}（${esc(c.country)}）・ ${esc(T[d.type])}</span><h2>${esc(d.name)}</h2></div><p style="margin:0">${esc(d.lead)}</p>${body}
+  ${d.trivia?`<div class="trivia"><h4>まめ知識</h4>${esc(d.trivia)}</div>`:''}
+  <div class="row"><button class="btn alt" id="gomap">${esc(c.name)}を地図で見る</button>${others.map(o=>`<button class="btn ghost" data-o="${o.id}">${esc(o.name)}</button>`).join('')}</div>
+  ${d.credit?`<p class="credit">写真：${esc(d.credit.artist)} / ${esc(d.credit.license)} / <a href="${esc(d.credit.page)}" rel="noopener">Wikimedia Commons</a></p>`:''}</div>`;
+  dlg.querySelector('.close').onclick=()=>dlg.close();
+  $('gomap').onclick=()=>{dlg.close();location.hash='#map';setTimeout(()=>showCity(d.city),50)};
+  dlg.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>openDish(b.dataset.o));
+  if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
+}
+dlg.addEventListener('click',e=>{if(e.target==dlg)dlg.close()});
+
+/* ---------- quiz ---------- */
+const MODES={mix:['ミックス','いろいろな形式から10問'],map:['地図で発祥地当て','料理の生まれた都市を地図で選ぶ'],photo:['写真で料理名当て','写真を見て料理の名前を選ぶ'],origin:['国当て4択','料理が生まれた国を選ぶ'],tf:['○×クイズ','まめ知識の本当・うそを見極める']};
+const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const withPhoto=()=>D.filter(d=>d.credit);
+const country=d=>CBY[d.city].country;
+function km(a,b){const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2;return Math.round(12742*Math.asin(Math.sqrt(x)))}
+function mkPhoto(d){return{t:'photo',d,q:'この料理の名前は？',o:sh([d.name,...sh(D.filter(x=>x.id!=d.id&&x.kind==d.kind)).slice(0,3).map(x=>x.name)]),a:d.name,e:`${d.name}（${CBY[d.city].name}・${country(d)}）。${d.lead}`}}
+function mkOrigin(d){const cs=sh([...new Set(CITIES.map(c=>c.country))].filter(c=>c!=country(d)));return{t:'origin',d,q:`「${d.name}」が生まれた国・地域は？`,o:sh([country(d),...cs.slice(0,3)]),a:country(d),e:`${country(d)}の${CBY[d.city].name}。${d.lead}`}}
+function mkMap(d){return{t:'map',d,q:`「${d.name}」はどの都市の料理？ 地図のピンを選んでください`,a:d.city}}
+function mkTF(t){return{t:'tf',q:t.q,o:['○ 本当','× うそ'],a:t.a?'○ 本当':'× うそ',e:t.e}}
+function build(m){
+  const P=sh(withPhoto().length>=10?withPhoto():D);
+  if(m=='photo')return P.slice(0,10).map(mkPhoto);
+  if(m=='origin')return sh(D).slice(0,10).map(mkOrigin);
+  if(m=='map')return sh(D).slice(0,10).map(mkMap);
+  if(m=='tf')return sh(TF).slice(0,10).map(mkTF);
+  const R2=sh(D.filter(d=>!P.slice(0,3).includes(d)));
+  return sh([...P.slice(0,3).map(mkPhoto),...R2.slice(0,3).map(mkMap),...R2.slice(3,5).map(mkOrigin),...sh(TF).slice(0,2).map(mkTF)]);
+}
+let qs=[],qi=0,score=0,mode='mix',QM=null;
+const getBest=()=>{try{return JSON.parse(localStorage.getItem('wf-best')||'{}')}catch(e){return{}}};
+const setBest=(m,v)=>{try{const b=getBest();if(!(b[m]>=v)){b[m]=v;localStorage.setItem('wf-best',JSON.stringify(b))}}catch(e){}};
+function initQuiz(){$('modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(!b)return;mode=b.dataset.m;start()});renderModes()}
+function renderModes(){
+  $('modes').innerHTML=Object.entries(MODES).map(([k,[n,s]])=>`<button class="mode" data-m="${k}" aria-pressed="${k==mode}"><b>${n}</b><span>${s}</span></button>`).join('');
+  const b=getBest(),t=Object.keys(MODES).filter(k=>b[k]!=null).map(k=>`${MODES[k][0]} ${b[k]}/10`);
+  $('best').textContent=t.length?'自己ベスト：'+t.join('、'):'自己ベストはこのブラウザに記録されます。';
+}
+function start(){qs=build(mode);qi=0;score=0;renderModes();renderQ()}
+function renderQ(){
+  const q=qs[qi],top=`<div class="qtop"><span>${MODES[mode][0]}　第${qi+1}問 / ${qs.length}</span><span>正解 ${score}</span></div><div class="bar"><i style="width:${qi/qs.length*100}%"></i></div>`;
+  if(q.t=='map'){
+    $('qbox').innerHTML=`<div class="qbd">${top}<div class="qdish">${photo(q.d)}</div><div class="qq">${esc(q.q)}</div></div><div class="mapbox qmap" id="qmap"></div><div id="fb"></div></div>`;
+    QM=makeMap($('qmap'),{onPick:id=>{if(!q.done)answerMap(id)}});QM.st.sel=null;
+    return;
+  }
+  $('qbox').innerHTML=`${q.t=='photo'?photo(q.d,'qimg')+'</div>':''}<div class="qbd">${top}${q.t=='origin'?`<div class="qdish">${photo(q.d)}</div><div class="qq">${esc(q.q)}</div></div>`:`<div class="qq">${esc(q.q)}</div>`}<div class="opts">${q.o.map(o=>`<button class="opt">${esc(o)}</button>`).join('')}</div><div id="fb"></div></div>`;
+  $('qbox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(b));
+}
+function feedback(ok,text,d){
+  const last=qi==qs.length-1;
+  $('fb').innerHTML=`<div class="${d&&qs[qi].t=='map'?'qbd':''}"><div class="exp"><b class="${ok?'ok':'ng'}">${ok?'正解！':'残念！'}</b> ${esc(text)}</div><div class="row" style="margin-top:12px"><button class="btn" id="next">${last?'結果を見る':'次の問題へ'}</button>${d?`<button class="btn alt" id="more">この料理をくわしく</button>`:''}</div></div>`;
+  $('next').onclick=()=>{last?result():(qi++,renderQ())};
+  if(d)$('more').onclick=()=>openDish(d.id);
+}
+function answer(b){
+  const q=qs[qi],ok=b.textContent==q.a;if(ok)score++;
+  $('qbox').querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.textContent==q.a)x.classList.add('ok');else if(x==b)x.classList.add('ng')});
+  feedback(ok,q.e,q.d);
+}
+function answerMap(id){
+  const q=qs[qi];q.done=1;const a=CBY[q.a],p=CBY[id],ok=a.country==p.country;if(ok)score++;
+  QM.st.extra={[q.a]:'ans'};QM.st.sel=id;QM.line(id==q.a?null:id,id==q.a?null:q.a);QM.focus(id==q.a?[q.a]:[q.a,id]);
+  const dist=km(a,p);
+  feedback(ok,`${q.d.name}は${a.name}（${a.country}）の料理です。${id==q.a?'ぴったり正解！':ok?`同じ国の${p.name}を選びました（${dist.toLocaleString()}km）。`:`選んだ${p.name}から約${dist.toLocaleString()}km離れています。`}`,q.d);
+}
+function result(){
+  const n=qs.length,r=score/n;setBest(mode,score);renderModes();
+  const t=r==1?'世界の食卓マスター':r>=.7?'食べ歩きの達人':r>=.4?'旅する食いしん坊':'これから世界一周';
+  $('qbox').innerHTML=`<div class="qbd result"><span class="meta">${MODES[mode][0]}の結果</span><div class="big">${score}<span style="font-size:.4em"> / ${n}</span></div><h3 style="font-size:26px">称号：${t}</h3><p style="margin:0">間違えた料理は、図鑑や地図でチェックしてみましょう。</p><div class="row"><button class="btn" id="again">もう一度挑戦</button><a class="btn alt" href="#map">地図で探す</a></div></div>`;
+  $('again').onclick=start;
+}
+
+/* ---------- routing ---------- */
+function route(){
+  const v=['#zukan','#quiz'].includes(location.hash)?location.hash.slice(1):'map';
+  ['map','zukan','quiz'].forEach(k=>{$('view-'+k).hidden=k!=v;$('tab-'+k).toggleAttribute('aria-current',k==v)});
+  if(v=='quiz'&&!qs.length)start();
+}
+}
+</script>
